@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Welcome - Smart Cursor</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { 
+            margin: 0; 
+            padding: 0; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+            color: white; 
+            font-family: Arial; 
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .welcome-logo {
+            font-size: 80px;
+            margin-bottom: 30px;
+        }
+        
+        .welcome-text {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .welcome-subtext {
+            font-size: 18px;
+            opacity: 0.9;
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        
+        .connection-status {
+            background: rgba(0,0,0,0.3);
+            padding: 15px 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .status-text {
+            font-size: 18px;
+            font-weight: bold;
+        }
+        
+        .connection-form {
+            background: rgba(0,0,0,0.3);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .ip-input {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 10px 15px;
+            border-radius: 5px;
+            margin: 10px;
+            font-size: 16px;
+            width: 200px;
+        }
+        
+        .ip-input::placeholder {
+            color: rgba(255,255,255,0.7);
+        }
+        
+        .connect-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 10px;
+        }
+        
+        .ready-btn {
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        
+        .connected {
+            color: #27ae60;
+        }
+        
+        .disconnected {
+            color: #e74c3c;
+        }
+    </style>
+</head>
+<body>
+    <div class="welcome-logo">🖱️✏️</div>
+    <div class="welcome-text">Smart Cursor</div>
+    <div class="welcome-subtext">Remote Control & Drawing Tablet</div>
+    
+    <div class="connection-status">
+        <div class="status-text" id="status">❌ Disconnected</div>
+    </div>
+    
+    <div class="connection-form">
+        <input type="text" id="ip" class="ip-input" placeholder="192.168.1.100" />
+        <br>
+        <button onclick="connect()" class="connect-btn">Connect</button>
+        <br>
+        <button onclick="readyToDraw()" class="ready-btn"> Ready to Go →</button>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        let socket;
+        
+        function connect() {
+            const ip = document.getElementById('ip').value || window.location.hostname;
+            socket = io(`http://${ip}:3001`);
+            
+            socket.on('connect', () => {
+                document.getElementById('status').textContent = '✅ Connected';
+                document.getElementById('status').className = 'status-text connected';
+            });
+            
+            socket.on('disconnect', () => {
+                document.getElementById('status').textContent = '❌ Disconnected';
+                document.getElementById('status').className = 'status-text disconnected';
+            });
+        }
+        
+        function readyToDraw() {
+            window.location.href = 'index.html';
+        }
+        
+        // Auto connect on load
+        connect();
+    </script>
+</body>
+</html>

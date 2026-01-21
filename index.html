@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Smart Cursor</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4CAF50">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <style>
+        body { margin: 0; padding: 0; background: #000; color: white; font-family: Arial; }
+        .container { height: 100vh; display: flex; flex-direction: column; }
+        .status { background: #333; padding: 8px; text-align: center; font-size: 14px; }
+        .touchpad { flex: 1; background: #222; margin: 10px; border-radius: 10px; position: relative; }
+        .controls { background: #111; padding: 10px; display: flex; justify-content: space-around; gap: 5px; }
+        .btn { background: #555; color: white; border: none; padding: 10px 15px; border-radius: 6px; font-size: 14px; min-width: 70px; }
+        .btn:active { background: #777; }
+        .center-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="status" id="status">🔄 Connecting...</div>
+        
+        <div class="touchpad" id="touchpad">
+            <div class="center-text">
+                <div style="font-size: 24px;">🖱️</div>
+                <div>Touchpad</div>
+                <div style="font-size: 12px; margin-top: 10px;">
+                    <div>• Drag = Move cursor</div>
+                    <div>• Tap = Pen OFF</div>
+                    <div>• To Drow Somthing</div>
+                </div>
+                <div id="mode" style="margin-top: 15px; font-weight: bold;">TOUCHPAD MODE</div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button class="btn" onclick="sendControl('left_click')">Select</button>
+            <button class="btn" onclick="sendControl('right_click')">Details</button>
+            <button class="btn" id="leftClickBtn" onclick="toggleLeftClick()">Pen OFF</button>
+            <button class="btn" onclick="sendControl('undo')">Undo</button>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        let socket;
+        let isPenActive = false;
+        let lastTouch = { x: 0, y: 0 };
+        let isFirstTouch = true;
+
+        function connect() {
+            const ip = window.location.hostname;
+            socket = io(`http://${ip}:3001`);
+            
+            socket.on('connect', () => {
+                document.getElementById('status').textContent = '✅ Connected';
+                document.getElementById('status').style.color = '#27ae60';
+            });
+            
+            socket.on('disconnect', () => {
+                document.getElementById('status').textContent = '❌ Disconnected';
+                document.getElementById('status').style.color = '#e74c3c';
+                setTimeout(connect, 3000); // Auto reconnect
+            });
+
+            socket.on('connect_error', () => {
+                document.getElementById('status').textContent = '⚠️ Connection Error';
+                document.getElementById('status').style.color = '#f39c12';
+            });
+        }
+
+        function sendControl(action, deltaX = 0, deltaY = 0) {
+            if (socket && socket.connected) {
+                socket.emit('control_data', { action, deltaX, deltaY });
+            }
+        }
+
+        function toggleLeftClick() {
+            isPenActive = !isPenActive;
+            const btn = document.getElementById('leftClickBtn');
+            const mode = document.getElementById('mode');
+            
+            if (isPenActive) {
+                sendControl('left_down');
+                btn.textContent = 'Pen ON';
+                btn.style.backgroundColor = '#e74c3c';
+                mode.textContent = 'DRAWING MODE';
+            } else {
+                sendControl('left_up');
+                btn.textContent = 'Pen OFF';
+                btn.style.backgroundColor = '#555';
+                mode.textContent = 'TOUCHPAD MODE';
+            }
+        }
+
+        // Touch events
+        const touchpad = document.getElementById('touchpad');
+        
+        touchpad.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const rect = touchpad.getBoundingClientRect();
+            
+            lastTouch.x = touch.clientX - rect.left;
+            lastTouch.y = touch.clientY - rect.top;
+            isFirstTouch = true;
+        });
+
+        touchpad.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const rect = touchpad.getBoundingClientRect();
+            
+            const currentX = touch.clientX - rect.left;
+            const currentY = touch.clientY - rect.top;
+            
+            if (!isFirstTouch) {
+                const deltaX = (currentX - lastTouch.x) * 2.5;
+                const deltaY = (currentY - lastTouch.y) * 2.5;
+                sendControl('move', deltaX, deltaY);
+            }
+            
+            lastTouch.x = currentX;
+            lastTouch.y = currentY;
+            isFirstTouch = false;
+        });
+
+        touchpad.addEventListener('touchend', (e) => {
+            e.preventDefault();
+        });
+
+        // Click events
+        touchpad.addEventListener('click', (e) => {
+            if (!isPenActive) {
+                sendControl('left_click');
+            }
+        });
+
+        // Connect on page load
+        connect();
+
+        // PWA Service Worker
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js');
+        }
+    </script>
+</body>
+</html>
